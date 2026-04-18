@@ -1,0 +1,86 @@
+# =============================================================================
+# Media Processor - Kubernetes Ingress
+# 入口配置
+# =============================================================================
+
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: media-processor-ingress
+  namespace: media-processor
+  labels:
+    app: media-processor
+    component: api
+  annotations:
+    # Nginx Ingress Controller 配置
+    nginx.ingress.kubernetes.io/proxy-body-size: "100m"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "600"
+    nginx.ingress.kubernetes.io/client-body-buffer-size: "10m"
+    nginx.ingress.kubernetes.io/websocket-services: "media-processor"
+
+    # CORS 配置
+    nginx.ingress.kubernetes.io/enable-cors: "true"
+    nginx.ingress.kubernetes.io/cors-allow-origin: "*"
+    nginx.ingress.kubernetes.io/cors-allow-methods: "PUT, GET, POST, DELETE, PATCH, OPTIONS"
+    nginx.ingress.kubernetes.io/cors-allow-headers: "*"
+
+    # 连接升级 (WebSocket)
+    nginx.ingress.kubernetes.io/use-regex: "true"
+
+    # 速率限制
+    nginx.ingress.kubernetes.io/limit-rps: "100"
+    nginx.ingress.kubernetes.io/limit-connections: "50"
+
+    # SSL 重定向
+    kubernetes.io/ingress.class: "nginx"
+spec:
+  # TLS 配置 (可选)
+  tls:
+    - hosts:
+        - api.example.com
+      secretName: media-processor-tls
+
+  # 规则
+  rules:
+    - host: api.example.com
+      http:
+        paths:
+          # API 路径
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: media-processor
+                port:
+                  number: 80
+            metadata:
+              annotations:
+                nginx.ingress.kubernetes.io/app-root: /health
+
+---
+# =============================================================================
+# 简化版 Ingress (无 TLS)
+# =============================================================================
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: media-processor-ingress-internal
+  namespace: media-processor
+  labels:
+    app: media-processor
+    component: api
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: "100m"
+spec:
+  ingressClassName: nginx
+  rules:
+    - http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: media-processor
+                port:
+                  number: 80

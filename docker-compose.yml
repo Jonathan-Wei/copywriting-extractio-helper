@@ -1,0 +1,124 @@
+# =============================================================================
+# Media Processor - Docker Compose 编排
+# 支持开发环境和生产环境
+# =============================================================================
+
+services:
+  # ---------------------------------------------------------------------------
+  # API 服务 (CPU 模式)
+  # ---------------------------------------------------------------------------
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    image: media-processor:latest
+    container_name: media-processor-api
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      # ASR 模式: local 或 remote
+      - ASR_MODE=${ASR_MODE:-remote}
+      # 本地 ASR 配置
+      - LOCAL_ASR_MODEL=${LOCAL_ASR_MODEL:-iic/SenseVoiceSmall}
+      - LOCAL_ASR_DEVICE=${LOCAL_ASR_DEVICE:-cpu}
+      # 远程 ASR 配置
+      - ASR_SERVICE_URL=${ASR_SERVICE_URL:-http://127.0.0.1:7861}
+      # 路径配置
+      - DOWNLOAD_PATH=/app/downloads
+      - TEMP_PATH=/app/temp
+    volumes:
+      # 持久化下载文件
+      - ./downloads:/app/downloads
+      # 持久化临时文件
+      - ./temp:/app/temp
+      # 持久化模型缓存 (避免重复下载)
+      - model_cache:/app/models
+      # 配置文件
+      - ./.env:/app/.env:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks:
+      - media-network
+    deploy:
+      resources:
+        limits:
+          memory: 8G
+        reservations:
+          memory: 2G
+
+  # ---------------------------------------------------------------------------
+  # API 服务 (GPU 模式)
+  # ---------------------------------------------------------------------------
+  api-gpu:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: gpu-runtime
+    image: media-processor:gpu
+    container_name: media-processor-api-gpu
+    restart: unless-stopped
+    ports:
+      - "8001:8000"
+    environment:
+      - ASR_MODE=local
+      - LOCAL_ASR_MODEL=${LOCAL_ASR_MODEL:-iic/SenseVoiceSmall}
+      - LOCAL_ASR_DEVICE=cuda:0
+      - DOWNLOAD_PATH=/app/downloads
+      - TEMP_PATH=/app/temp
+    volumes:
+      - ./downloads:/app/downloads
+      - ./temp:/app/temp
+      - model_cache:/app/models
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    networks:
+      - media-network
+
+  # ---------------------------------------------------------------------------
+  # Nginx 反向代理 (生产环境)
+  # ---------------------------------------------------------------------------
+  nginx:
+    image: nginx:alpine
+    container_name: media-processor-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./docker/nginx.d:/etc/nginx/conf.d:ro
+      - nginx_logs:/var/log/nginx
+    depends_on:
+      - api
+    networks:
+      - media-network
+
+# =============================================================================
+# 网络配置
+# =============================================================================
+networks:
+  media-network:
+    driver: bridge
+    name: media-processor-network
+
+# =============================================================================
+# 持久化卷
+# =============================================================================
+volumes:
+  model_cache:
+    name: media-processor-models
+    driver: local
+  nginx_logs:
+    name: media-processor-nginx-logs
+    driver: local

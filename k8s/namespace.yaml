@@ -1,0 +1,12 @@
+# =============================================================================
+# Media Processor - Kubernetes Namespace
+# 命名空间配置
+# =============================================================================
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: media-processor
+  labels:
+    name: media-processor
+    environment: production

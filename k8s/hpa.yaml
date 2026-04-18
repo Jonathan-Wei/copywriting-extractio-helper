@@ -1,0 +1,84 @@
+# =============================================================================
+# Media Processor - Horizontal Pod Autoscaler
+# 水平 Pod 自动扩展
+# =============================================================================
+
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: media-processor-hpa
+  namespace: media-processor
+  labels:
+    app: media-processor
+    component: api
+spec:
+  # 目标 Deployment
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: media-processor
+
+  # 副本数范围
+  minReplicas: 1
+  maxReplicas: 10
+
+  # 扩缩容指标
+  metrics:
+    # CPU 使用率
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 70
+
+    # 内存使用率
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: 80
+
+  # 扩缩容行为
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 300
+      policies:
+        - type: Percent
+          value: 50
+          periodSeconds: 60
+        - type: Pods
+          value: 2
+          periodSeconds: 60
+      selectPolicy: Min
+
+    scaleUp:
+      stabilizationWindowSeconds: 0
+      policies:
+        - type: Percent
+          value: 100
+          periodSeconds: 15
+        - type: Pods
+          value: 4
+          periodSeconds: 15
+      selectPolicy: Max
+
+---
+# =============================================================================
+# Pod Disruption Budget
+# 确保高可用
+# =============================================================================
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: media-processor-pdb
+  namespace: media-processor
+  labels:
+    app: media-processor
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: media-processor
+      component: api

@@ -1,0 +1,32 @@
+# =============================================================================
+# Media Processor - Kubernetes ConfigMap
+# 存储应用配置
+# =============================================================================
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: media-processor-config
+  namespace: media-processor
+  labels:
+    app: media-processor
+    component: config
+data:
+  # ASR 配置
+  ASR_MODE: "local"                     # ASR 模式: local 或 remote
+  LOCAL_ASR_MODEL: "iic/SenseVoiceSmall"
+  LOCAL_ASR_DEVICE: "cpu"              # CPU 模式，可选: cuda:0, cuda:1, cpu
+
+  # 远程 ASR 配置
+  ASR_SERVICE_URL: "http://funasr-service.default.svc.cluster.local:7861"
+  ASR_TIMEOUT: "300"
+
+  # 应用配置
+  FFmpeg_PATH: "ffmpeg"
+  AUDIO_SAMPLE_RATE: "16000"
+  AUDIO_CHANNELS: "1"
+  AUDIO_FORMAT: "wav"
+
+  # 日志配置
+  LOG_LEVEL: "INFO"
+  LOG_FORMAT: "{time:YYYY-MM-DD HH:mm:ss} | {level} | {name}:{function}:{line} - {message}"

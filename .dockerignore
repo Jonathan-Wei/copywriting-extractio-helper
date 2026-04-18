@@ -1,0 +1,86 @@
+# =============================================================================
+# Docker 忽略文件
+# =============================================================================
+
+# Git
+.git
+.gitignore
+.gitattributes
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+eggs/
+.eggs/
+*.manifest
+*.spec
+
+# 虚拟环境
+venv/
+env/
+.venv/
+.env.local
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# 测试
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+
+# 文档
+docs/
+*.md
+!README.md
+
+# 下载和临时文件 (运行时挂载)
+downloads/
+temp/
+*.mp4
+*.wav
+*.mp3
+*.m4a
+
+# 模型缓存 (运行时挂载)
+models/
+.cache/
+
+# Docker 文件
+docker/
+docker-compose*.yml
+Dockerfile*
+.dockerignore
+
+# K8s 文件
+k8s/
+*.kubeconfig
+
+# 日志
+*.log
+logs/
+
+# 其他
+*.part
+*.ytdl
+*.ffmpeg
+.DS_Store
+Thumbs.db
+
+# 测试文件
+tests/
+test_*.py
+*_test.py

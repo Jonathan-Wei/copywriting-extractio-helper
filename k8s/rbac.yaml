@@ -1,0 +1,58 @@
+# =============================================================================
+# Media Processor - Kubernetes RBAC
+# 角色权限配置
+# =============================================================================
+
+---
+# ServiceAccount
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: media-processor-sa
+  namespace: media-processor
+
+---
+# Role - Pod 管理权限 (如需要)
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: media-processor-role
+  namespace: media-processor
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+
+---
+# RoleBinding
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: media-processor-rolebinding
+  namespace: media-processor
+subjects:
+  - kind: ServiceAccount
+    name: media-processor-sa
+    namespace: media-processor
+roleRef:
+  kind: Role
+  name: media-processor-role
+  apiGroup: rbac.authorization.k8s.io
+
+---
+# ClusterRoleBinding (如需要跨命名空间访问)
+# apiVersion: rbac.authorization.k8s.io/v1
+# kind: ClusterRoleBinding
+# metadata:
+#   name: media-processor-clusterrolebinding
+# subjects:
+#   - kind: ServiceAccount
+#     name: media-processor-sa
+#     namespace: media-processor
+# roleRef:
+#   kind: ClusterRole
+#   name: view
+#   apiGroup: rbac.authorization.k8s.io

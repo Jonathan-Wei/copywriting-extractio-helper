@@ -1,0 +1,76 @@
+# =============================================================================
+# Media Processor - Kustomize 配置
+# 用于简化 K8s 部署管理
+# =============================================================================
+
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# 命名空间
+namespace: media-processor
+
+# 公共标签
+commonLabels:
+  app: media-processor
+  managed-by: kustomize
+
+# 资源配置
+resources:
+  - namespace.yaml
+  - rbac.yaml
+  - storage.yaml
+  - configmap.yaml
+  - secrets.yaml
+  - deployment.yaml
+  - service.yaml
+  - ingress.yaml
+  - hpa.yaml
+
+# 配置变换
+configMapGenerator:
+  - name: media-processor-config
+    literals:
+      - ASR_MODE=local
+      - LOG_LEVEL=INFO
+
+# 镜像配置
+images:
+  - name: media-processor
+    newName: your-registry.com/media-processor
+    newTag: latest
+
+# 部署前操作
+patchesStrategicMerge:
+  # 可选: 根据环境调整副本数
+  # - patches/replicas.yaml
+
+---
+# =============================================================================
+# 开发环境覆盖
+# =============================================================================
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: media-processor-dev
+
+bases:
+  - ../base
+
+patches:
+  - patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 1
+    target:
+      kind: Deployment
+
+configMapGenerator:
+  - name: media-processor-config
+    behavior: merge
+    literals:
+      - ASR_MODE=local
+      - LOG_LEVEL=DEBUG
+
+images:
+  - name: media-processor
+    newTag: dev

@@ -1,0 +1,55 @@
+# =============================================================================
+# Media Processor - Kubernetes Storage
+# 持久化存储配置
+# =============================================================================
+
+---
+# 模型缓存存储 (ReadWriteMany - 多节点共享)
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: media-processor-models
+  namespace: media-processor
+  labels:
+    app: media-processor
+    component: storage
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: nfs-client  # 根据集群调整
+  resources:
+    requests:
+      storage: 50Gi
+
+---
+# 下载文件存储 (ReadWriteMany)
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: media-processor-downloads
+  namespace: media-processor
+  labels:
+    app: media-processor
+    component: storage
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: nfs-client
+  resources:
+    requests:
+      storage: 100Gi
+
+---
+# 使用本地存储的替代配置 (单节点)
+# apiVersion: v1
+# kind: PersistentVolumeClaim
+# metadata:
+#   name: media-processor-models-local
+#   namespace: media-processor
+# spec:
+#   accessModes:
+#     - ReadWriteOnce
+#   storageClassName: local-path  # Rancher Local Path Provider
+#   resources:
+#     requests:
+#       storage: 50Gi
